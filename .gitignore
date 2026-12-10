@@ -1,0 +1,33 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Workstation settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dependencies and generated output
+node_modules/
+.venv/
+__pycache__/
+bin/
+obj/
+dist/
+build/
+coverage/
+playwright-report/
+.playwright-mcp/
+*.log
+
+# Local verification evidence
+/artifacts/screenshots/*
+!/artifacts/screenshots/.gitkeep
+/artifacts/test-results/*
+!/artifacts/test-results/.gitkeep
