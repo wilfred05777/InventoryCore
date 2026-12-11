@@ -1,0 +1,73 @@
+﻿@page "/"
+@inject InventoryGateway Inventory
+<PageTitle>Dashboard · InventoryCore</PageTitle>
+
+<header class="page-heading">
+    <div><h1>Inventory dashboard</h1><p>Track stock levels, inventory value and recent activity.</p></div>
+    <div class="actions"><a class="button secondary" href="/stock">↕ Record movement</a><a class="button primary" href="/products/new">+ New product</a></div>
+</header>
+
+@if (products is null || movements is null)
+{
+    <p class="panel empty" role="status">Loading inventory…</p>
+}
+else
+{
+    <section class="metric-grid" aria-label="Inventory totals">
+        <div class="metric"><span class="metric-icon blue" aria-hidden="true">▦</span><span>Total products</span><strong>@products.Count.ToString("N0")</strong><small>Active catalog items</small></div>
+        <div class="metric"><span class="metric-icon violet" aria-hidden="true">▤</span><span>Units in stock</span><strong>@products.Sum(p => (long)p.Stock).ToString("N0")</strong><small>Across all active products</small></div>
+        <div class="metric"><span class="metric-icon amber" aria-hidden="true">!</span><span>Low-stock products</span><strong>@products.Count(p => p.IsLow).ToString("N0")</strong><small>At or below reorder threshold</small></div>
+        <div class="metric"><span class="metric-icon mint" aria-hidden="true">$</span><span>Inventory value</span><strong>@InventoryUi.Money(products.Sum(p => p.Value))</strong><small>At current unit prices</small></div>
+    </section>
+    <div class="overview-grid">
+        <section class="panel">
+            <div class="panel-heading"><div><h2>Recent stock movements</h2><p>Latest transactions by date</p></div><a href="/stock">View history →</a></div>
+            @if (movements.Count == 0) { <p class="empty">No stock movements recorded.</p> }
+            else
+            {
+                <ul class="activity">
+                    @foreach (var movement in movements)
+                    {
+                        <li>
+                            <span class="movement-icon @(movement.Delta > 0 ? "positive" : "outgoing")" aria-hidden="true">@(movement.Delta > 0 ? "↙" : "↗")</span>
+                            <div><a href="@($"/products/{movement.ProductId}")">@movement.ProductName</a><small>@movement.Reference · @movement.Date.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture)</small></div>
+                            <span class="pill @(movement.Delta > 0 ? "positive" : "outgoing")">@InventoryUi.Signed(movement.Delta) units</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <section class="panel">
+            <div class="panel-heading"><div><h2>Inventory by category</h2><p>Units and value by product group</p></div></div>
+            @if (products.Count == 0) { <p class="empty">No active products.</p> }
+            else
+            {
+                var total = Math.Max(1, products.Sum(p => (long)p.Stock));
+                <ul class="category-list">
+                    @foreach (var group in products.GroupBy(p => p.Category).OrderBy(g => g.Key))
+                    {
+                        var units = group.Sum(p => (long)p.Stock);
+                        <li><div><strong>@group.Key</strong><span>@units.ToString("N0") units</span></div>
+                            <progress value="@units" max="@total" aria-label="@($"{group.Key} share of total stock")"></progress>
+                            <small>@InventoryUi.Money(group.Sum(p => p.Value))</small></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Low-stock items</h2><p>Products that may need replenishment</p></div><a href="/reports">View reports →</a></div>
+        <ProductTable Items="products.Where(p => p.IsLow)" />
+    </section>
+}
+
+@code {
+    private List<Product>? products;
+    private List<StockMovement>? movements;
+    protected override async Task OnInitializedAsync()
+    {
+        products = await Inventory.ProductsAsync();
+        movements = await Inventory.MovementsAsync(limit: 5);
+    }
+}
+

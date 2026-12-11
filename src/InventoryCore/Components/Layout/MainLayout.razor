@@ -1,0 +1,23 @@
+﻿@inherits LayoutComponentBase
+
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="/"><span aria-hidden="true" class="brand-icon">▦</span><span>InventoryCore<small>Inventory workspace</small></span></a>
+        <nav aria-label="Main navigation">
+            <NavLink href="/" Match="NavLinkMatch.All"><span aria-hidden="true">▦</span>Dashboard</NavLink>
+            <NavLink href="/products"><span aria-hidden="true">□</span>Products</NavLink>
+            <NavLink href="/stock"><span aria-hidden="true">↕</span>Stock movements</NavLink>
+            <NavLink href="/reports"><span aria-hidden="true">▥</span>Reports</NavLink>
+        </nav>
+        <div class="sidebar-foot"><span class="local-dot" aria-hidden="true"></span>Local workspace</div>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <ErrorBoundary @key="Navigation.Uri">
+            <ChildContent>@Body</ChildContent>
+            <ErrorContent><section class="panel form-panel"><h1>Inventory could not load</h1><p>Reload the page or return to the <a href="/">dashboard</a>.</p></section></ErrorContent>
+        </ErrorBoundary>
+    </main>
+</div>
+@inject NavigationManager Navigation
+

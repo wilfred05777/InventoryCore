@@ -1,0 +1,27 @@
+@if (!Items.Any())
+{
+    <p class="empty">No products match this view.</p>
+}
+else
+{
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Product table">
+        <table>
+            <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="number">Stock</th><th scope="col" class="number">Unit price</th><th scope="col" class="number">Value</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var product in Items)
+                {
+                    <tr>
+                        <th scope="row"><a href="@($"/products/{product.Id}")">@product.Name</a><small>@product.Sku</small></th>
+                        <td>@product.Category</td><td class="number">@product.Stock.ToString("N0")</td>
+                        <td class="number">@InventoryUi.Money(product.UnitPrice)</td><td class="number">@InventoryUi.Money(product.Value)</td>
+                        <td><span class="pill @InventoryUi.StatusClass(product)">@InventoryUi.Status(product)</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public IEnumerable<Product> Items { get; set; } = [];
+}
+

@@ -13,3 +13,9 @@ Preserve existing filesystem, network, sandbox, and approval settings. Work with
 ## Secrets and artifacts
 
 Use approved environment injection or secret storage. Never print, commit, or copy credentials into configuration examples, test results, or screenshots. Use placeholders in any tracked environment example. Git ignore patterns are a convenience. Check the staged diff and artifact contents before sharing or committing.
+
+## Local prototype boundary
+
+Kestrel binds to IPv4 loopback and filters hostnames. Blazor uses antiforgery, server-side validation, encoded rendering, and EF Core parameterization. The Windows Event Log provider is disabled for this local app because it cannot write in the managed shell. Console logging remains available. The managed shell used ephemeral data-protection keys, so browser sessions can need a reload after restart.
+
+The prototype assumes one trusted local operator. Authentication, role-based authorization, TLS, durable protected keys, operational backups, and an audit strategy are prerequisites for a shared deployment.

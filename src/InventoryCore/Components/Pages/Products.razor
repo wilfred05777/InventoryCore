@@ -1,0 +1,44 @@
+@page "/products"
+@inject InventoryGateway Inventory
+<PageTitle>Products · InventoryCore</PageTitle>
+
+<header class="page-heading">
+    <div><h1>Products</h1><p>Search, update and archive items in your catalog.</p></div>
+    <a class="button primary" href="/products/new">+ New product</a>
+</header>
+
+@if (items is null)
+{
+    <p class="panel empty" role="status">Loading products…</p>
+}
+else
+{
+    <section class="panel" aria-label="Product catalog">
+        <div class="filters">
+            <label>Search products<input type="search" placeholder="Name or SKU" @bind="search" @bind:event="oninput" /></label>
+            <label>Category<select @bind="category"><option value="">All categories</option>
+                @foreach (var option in items.Select(p => p.Category).Distinct().Order())
+                { <option value="@option">@option</option> }
+            </select></label>
+            <label>Status<select @bind="status"><option value="active">Active</option><option value="low">Low stock</option><option value="archived">Archived</option><option value="all">All statuses</option></select></label>
+        </div>
+        <p class="result-count" role="status">@Filtered.Count() products</p>
+        <ProductTable Items="Filtered" />
+    </section>
+}
+
+@code {
+    private List<Product>? items;
+    private string search = "";
+    private string category = "";
+    private string status = "active";
+
+    private IEnumerable<Product> Filtered => items!.Where(p =>
+        (status == "all" || (status == "archived" ? p.Archived : !p.Archived && (status != "low" || p.IsLow))) &&
+        (category.Length == 0 || p.Category == category) &&
+        (p.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+         p.Sku.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync() => items = await Inventory.ProductsAsync(includeArchived: true);
+}
+

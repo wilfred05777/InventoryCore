@@ -1,0 +1,75 @@
+@page "/products/new"
+@page "/products/{Id:int}/edit"
+@inject InventoryGateway Inventory
+@inject NavigationManager Navigation
+<PageTitle>@Heading · InventoryCore</PageTitle>
+
+<a class="back-link" href="@Back">← @(Id is null ? "Products" : "Product details")</a>
+<header class="page-heading"><div><h1>@Heading</h1><p>@(Id is null ? "Add a catalog item. Stock starts at zero." : "Update catalog details. Use stock movements to change the balance.")</p></div></header>
+@if (!loaded)
+{
+    <p class="panel empty" role="status">Loading product…</p>
+}
+else if (input is null)
+{
+    <p class="notice warning" role="alert">This product is unavailable or archived.</p>
+}
+else
+{
+    <section class="panel form-panel">
+        <h2>Product information</h2>
+        @if (error is not null) { <p class="notice warning" role="alert">@error</p> }
+        <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="() => error = null">
+            <DataAnnotationsValidator />
+            <div class="form-grid">
+                <label>Product name<InputText @bind-Value="input.Name" maxlength="120" /><ValidationMessage For="() => input.Name" /></label>
+                <label>SKU<InputText @bind-Value="input.Sku" maxlength="40" /><ValidationMessage For="() => input.Sku" /></label>
+                <label>Category<InputText @bind-Value="input.Category" maxlength="60" /><ValidationMessage For="() => input.Category" /></label>
+                <label>Unit price (USD)<InputNumber @bind-Value="input.UnitPrice" min="0" step="0.01" /><ValidationMessage For="() => input.UnitPrice" /></label>
+                <label>Low-stock threshold<InputNumber @bind-Value="input.Threshold" min="0" /><ValidationMessage For="() => input.Threshold" /></label>
+                <label class="wide">Description <span class="optional">(optional)</span><InputTextArea @bind-Value="input.Description" rows="3" maxlength="500" /><ValidationMessage For="() => input.Description" /></label>
+            </div>
+            <div class="actions"><button class="button primary" disabled="@saving">@(saving ? "Saving…" : Id is null ? "Create product" : "Save changes")</button><a class="button secondary" href="@Back">Cancel</a></div>
+        </EditForm>
+    </section>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private string Heading => Id is null ? "New product" : "Edit product";
+    private string Back => Id is null ? "/products" : $"/products/{Id}";
+    private ProductInput? input;
+    private bool loaded;
+    private bool saving;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loaded = false;
+        error = null;
+        var product = Id is int id ? await Inventory.FindAsync(id) : null;
+        input = Id is null ? new() : product is { Archived: false } ? new()
+        {
+            Name = product.Name, Sku = product.Sku, Category = product.Category,
+            UnitPrice = product.UnitPrice, Threshold = product.Threshold, Description = product.Description
+        } : null;
+        loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving || input is null) return;
+        saving = true;
+        error = null;
+        try
+        {
+            if (Id is int id) await Inventory.UpdateAsync(id, input);
+            else id = await Inventory.CreateAsync(input);
+
+            Navigation.NavigateTo($"/products/{id}?saved={(Id is null ? "created" : "updated")}");
+        }
+        catch (InventoryException exception) { error = exception.Message; }
+        finally { saving = false; }
+    }
+}
+

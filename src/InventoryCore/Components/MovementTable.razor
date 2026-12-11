@@ -1,0 +1,28 @@
+@if (!Items.Any())
+{
+    <p class="empty">No stock movements recorded.</p>
+}
+else
+{
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Stock movement table">
+        <table>
+            <thead><tr><th scope="col">Product</th><th scope="col">Date</th><th scope="col">Reference</th><th scope="col" class="number">Change</th><th scope="col" class="number">Balance</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+                @foreach (var movement in Items)
+                {
+                    <tr>
+                        <th scope="row"><a href="@($"/products/{movement.ProductId}")">@movement.ProductName</a><small>@movement.Sku</small></th>
+                        <td>@movement.Date.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        <td>@movement.Reference</td>
+                        <td class="number"><span class="pill @(movement.Delta > 0 ? "positive" : "outgoing")">@InventoryUi.Signed(movement.Delta)</span></td>
+                        <td class="number">@movement.Balance</td><td class="notes">@(movement.Notes.Length == 0 ? "—" : movement.Notes)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public IEnumerable<StockMovement> Items { get; set; } = [];
+}
+

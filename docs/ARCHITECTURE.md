@@ -1,6 +1,12 @@
 # Architecture
 
-Phase 2 establishes design guidance. Stack, schema, interfaces, and deployment topology will follow approved application requirements.
+## InventoryCore prototype
+
+Interactive server-rendered Blazor components handle the UI. Each gateway operation opens its own EF Core context because a Blazor circuit can survive several requests. The inventory service validates writes, and the initial versioned migration creates the SQLite schema.
+
+`Products` stores the normalized unique SKU, metadata, integer price in cents, and current balance. `Movements` stores signed quantity, post-transaction balance, business date, reference, notes, and a snapshot of the product name and SKU. A restrictive foreign key keeps historical rows tied to their product. Editing leaves the stock untouched. Archiving keeps the SKU reserved and removes the product from active inventory totals.
+
+A stock movement conditionally updates an active product in SQL. The withdrawal predicate checks available stock as part of the update, and the deposit predicate guards the upper integer bound. A successful update and the ledger insertion commit in one transaction. If the ledger insertion fails, the balance update rolls back. The business date controls history display order. The stored balance reflects posting order, so backdated entries can appear out of that sequence.
 
 ## Boundaries and decisions
 

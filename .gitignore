@@ -31,3 +31,9 @@ playwright-report/
 !/artifacts/screenshots/.gitkeep
 /artifacts/test-results/*
 !/artifacts/test-results/.gitkeep
+
+# Local SDK cache and database
+/.local/
+*.db
+*.db-shm
+*.db-wal

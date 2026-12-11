@@ -1,0 +1,86 @@
+@page "/products/{Id:int}"
+@inject InventoryGateway Inventory
+<PageTitle>Product details · InventoryCore</PageTitle>
+
+<a class="back-link" href="/products">← Products</a>
+@if (!loaded)
+{
+    <p class="panel empty" role="status">Loading product…</p>
+}
+else if (product is null)
+{
+    <h1>Product unavailable</h1><p>The requested product could not be found.</p>
+}
+else
+{
+    <header class="page-heading">
+        <div><h1>@product.Name</h1><p>@product.Sku · @product.Category</p></div>
+        @if (!product.Archived)
+        {
+            <div class="actions"><a class="button secondary" href="@($"/products/{Id}/edit")">Edit product</a><a class="button primary" href="@($"/stock?product={Id}")">Record movement</a></div>
+        }
+    </header>
+    @if (Saved is "created" or "updated")
+    {
+        <p class="notice positive" role="status">@(Saved == "created" ? "Product created." : "Product updated.")</p>
+    }
+    @if (archived) { <p class="notice positive" role="status">Product archived. Its transaction history is preserved.</p> }
+    @if (error is not null) { <p class="notice warning" role="alert">@error</p> }
+    <section class="panel form-panel">
+        <h2>Product details</h2>
+        <dl class="detail-grid">
+            <div><dt>Status</dt><dd><span class="pill @InventoryUi.StatusClass(product)">@InventoryUi.Status(product)</span></dd></div>
+            <div><dt>Current stock</dt><dd>@product.Stock</dd></div>
+            <div><dt>Unit price</dt><dd>@InventoryUi.Money(product.UnitPrice)</dd></div>
+            <div><dt>Low-stock threshold</dt><dd>@product.Threshold</dd></div>
+        </dl>
+        @if (product.Description.Length != 0) { <p class="description">@product.Description</p> }
+        @if (!product.Archived)
+        {
+            @if (confirmArchive)
+            {
+                <p>Archive this product? It will be removed from active inventory and cannot receive new movements.</p>
+                <div class="actions"><button class="button danger" disabled="@saving" @onclick="ArchiveAsync">Confirm archive</button><button class="button secondary" @onclick="() => confirmArchive = false">Cancel</button></div>
+            }
+            else { <button class="button secondary" @onclick="() => confirmArchive = true">Archive product</button> }
+        }
+    </section>
+    <section class="panel"><div class="panel-heading"><h2>Product movement history</h2></div><MovementTable Items="movements" /></section>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery] public string? Saved { get; set; }
+    private Product? product;
+    private List<StockMovement> movements = [];
+    private bool loaded;
+    private bool confirmArchive;
+    private bool saving;
+    private bool archived;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loaded = false;
+        confirmArchive = archived = false;
+        error = null;
+        product = await Inventory.FindAsync(Id);
+        movements = product is null ? [] : await Inventory.MovementsAsync(Id);
+        loaded = true;
+    }
+
+    private async Task ArchiveAsync()
+    {
+        if (saving) return;
+        saving = true;
+        try
+        {
+            await Inventory.ArchiveAsync(Id);
+            product = await Inventory.FindAsync(Id);
+            archived = true;
+        }
+        catch (InventoryException exception) { error = exception.Message; }
+        finally { saving = false; }
+    }
+}
+

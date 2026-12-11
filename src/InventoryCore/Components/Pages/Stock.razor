@@ -1,0 +1,84 @@
+@page "/stock"
+@inject InventoryGateway Inventory
+<PageTitle>Stock movements · InventoryCore</PageTitle>
+
+<header class="page-heading"><div><h1>Stock movements</h1><p>Record incoming and outgoing stock and review the transaction ledger.</p></div></header>
+@if (products is null || movements is null)
+{
+    <p class="panel empty" role="status">Loading stock movements…</p>
+}
+else
+{
+    <section class="panel form-panel">
+        <h2>Record movement</h2>
+        @if (message is not null) { <p class="notice positive" role="status">@message</p> }
+        @if (error is not null) { <p class="notice warning" role="alert">@error</p> }
+        @if (products.Count == 0)
+        {
+            <p>No active products. <a href="/products/new">Create a product</a> to record stock.</p>
+        }
+        else
+        {
+            <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="ClearFeedback">
+                <DataAnnotationsValidator />
+                <div class="form-grid">
+                    <label class="wide">Product
+                        <InputSelect @bind-Value="productId">
+                            <option value="0">Select a product</option>
+                            @foreach (var item in products) { <option value="@item.Id">@item.Name (@item.Sku) · @item.Stock available</option> }
+                        </InputSelect>
+                    </label>
+                    <label>Direction<InputSelect @bind-Value="input.Outgoing"><option value="false">Stock in</option><option value="true">Stock out</option></InputSelect></label>
+                    <label>Quantity<InputNumber @bind-Value="input.Quantity" min="1" /><ValidationMessage For="() => input.Quantity" /></label>
+                    <label>Transaction date<InputDate @bind-Value="input.Date" /><ValidationMessage For="() => input.Date" /></label>
+                    <label>Reference<InputText @bind-Value="input.Reference" maxlength="80" placeholder="e.g. PO-1042" /><ValidationMessage For="() => input.Reference" /></label>
+                    <label class="wide">Notes <span class="optional">(optional)</span><InputTextArea @bind-Value="input.Notes" maxlength="500" rows="2" /><ValidationMessage For="() => input.Notes" /></label>
+                </div>
+                <button class="button primary" disabled="@saving">@(saving ? "Recording…" : "Record movement")</button>
+            </EditForm>
+        }
+    </section>
+    <section class="panel"><div class="panel-heading"><h2>Transaction history</h2></div><MovementTable Items="movements" /></section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "product")] public int? RequestedProduct { get; set; }
+    private MovementInput input = new();
+    private int productId;
+    private bool saving;
+    private string? message;
+    private string? error;
+    private List<Product>? products;
+    private List<StockMovement>? movements;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        productId = products!.Any(p => p.Id == RequestedProduct) ? RequestedProduct!.Value : 0;
+    }
+
+    private async Task RefreshAsync()
+    {
+        products = await Inventory.ProductsAsync();
+        movements = await Inventory.MovementsAsync();
+    }
+
+    private void ClearFeedback() => (message, error) = (null, null);
+
+    private async Task SaveAsync()
+    {
+        if (saving) return;
+        saving = true;
+        ClearFeedback();
+        try
+        {
+            await Inventory.MoveAsync(productId, input);
+            message = "Stock movement recorded.";
+            input = new();
+            await RefreshAsync();
+        }
+        catch (InventoryException exception) { error = exception.Message; }
+        finally { saving = false; }
+    }
+}
+

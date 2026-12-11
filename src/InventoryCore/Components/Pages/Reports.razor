@@ -1,0 +1,26 @@
+@page "/reports"
+@inject InventoryGateway Inventory
+<PageTitle>Reports · InventoryCore</PageTitle>
+
+<header class="page-heading"><div><h1>Inventory reports</h1><p>Review stock levels, inventory value and transaction history.</p></div></header>
+@if (products is null || movements is null)
+{
+    <p class="panel empty" role="status">Loading reports…</p>
+}
+else
+{
+    <section class="panel"><div class="panel-heading"><div><h2>Current inventory</h2><p>Active stock valued at current unit prices.</p></div><strong class="report-total">@InventoryUi.Money(products.Sum(p => p.Value))</strong></div><ProductTable Items="products" /></section>
+    <section class="panel"><div class="panel-heading"><h2>Low-stock items</h2></div><ProductTable Items="products.Where(p => p.IsLow)" /></section>
+    <section class="panel"><div class="panel-heading"><h2>Stock movement history</h2></div><MovementTable Items="movements" /></section>
+}
+
+@code {
+    private List<Product>? products;
+    private List<StockMovement>? movements;
+    protected override async Task OnInitializedAsync()
+    {
+        products = await Inventory.ProductsAsync();
+        movements = await Inventory.MovementsAsync();
+    }
+}
+
